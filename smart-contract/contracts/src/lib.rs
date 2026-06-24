@@ -1,5 +1,5 @@
 #![no_std]
-use soroban_sdk::{contract, contractimpl, contracttype, contracterror, Address, Env, String, Vec, Symbol};
+use soroban_sdk::{contract, contractimpl, contracttype, contracterror, Address, Bytes, BytesN, Env, String, Vec, Symbol};
 
 // ── Schema version ────────────────────────────────────────────────────────────
 
@@ -20,7 +20,7 @@ pub enum ContractError {
     InvalidEventPayload    = 5,
     ProductRecalled        = 6,
     SelfTransferNotAllowed = 7,
-use soroban_sdk::{contract, contractimpl, contracttype, contracterror, Address, Bytes, BytesN, Env, String, Vec, Symbol};
+}
 
 /// Current event schema version.
 ///
@@ -136,21 +136,13 @@ pub struct Product {
     /// Hazard status (#454)
     pub hazardous: bool,
     pub hazard_classification: String,
-}
-
-#[contracttype]
-#[derive(Clone)]
-pub struct TrackingEvent {
     /// Current lifecycle stage (#404)
     pub lifecycle_stage: LifecycleStage,
-    /// Whether the product is active. Deactivated products reject new events.
     /// Number of signatures required to approve events for this product.
     /// If 0 or 1, events are recorded immediately. If > 1, events are staged
     /// as pending until the required number of approvals are received.
     pub required_signatures: u32,
-    /// Lifecycle state of the product. `true` indicates the product is active
-    /// and can receive tracking events. `false` indicates the product has been
-    /// deactivated and is read-only. Defaults to `true` on registration.
+    /// Whether the product is active. Deactivated products reject new events.
     pub active: bool,
     /// Taxonomy category ID for this product (e.g. `"agricultural"`). (#425)
     /// Must be a recognised category from the controlled vocabulary.
@@ -215,9 +207,6 @@ pub struct TrackingEvent {
     pub actor: Address,
     pub timestamp: u64,
     pub event_type: String,
-    pub metadata: String,
-    /// Schema version of this record (#392).
-    pub schema_version: u32,
     /// Arbitrary JSON string carrying stage-specific metadata
     /// (e.g. `{"temperature":"4°C","humidity":"60%"}`). The contract stores
     /// this opaquely; consumers are responsible for parsing it.
@@ -227,6 +216,10 @@ pub struct TrackingEvent {
     /// payload lives off-chain and only its hash is recorded in
     /// `metadata_commitment`.
     pub metadata: String,
+    /// Hex-encoded hash of off-chain encrypted metadata for private events.
+    pub metadata_commitment: String,
+    /// Whether metadata is private. Private events store `metadata=""`.
+    pub private_metadata: bool,
     /// Stable deterministic event ID — a hex-encoded SHA-256 hash of the
     /// canonical fields: `product_id|actor|event_type|timestamp|metadata`.
     /// Invariant across contract upgrades; suitable for deep links and QR payloads.
